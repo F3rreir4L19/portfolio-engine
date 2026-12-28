@@ -1,0 +1,109 @@
+---
+/**
+ * Busca estática com Pagefind. O índice é gerado depois do `astro build`
+ * (veja o script "build" no package.json) e só inclui páginas marcadas com
+ * `data-pagefind-body` — no caso, os posts do blog. O Pagefind separa o
+ * índice pelo atributo `lang` do <html>, então cada idioma busca só os
+ * próprios posts.
+ */
+import type { Locale } from '@/i18n/config';
+import { useTranslations, withBase } from '@/i18n/utils';
+
+interface Props {
+  lang: Locale;
+}
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+---
+
+<div
+  class="search"
+  data-search
+  data-bundle={withBase('/pagefind/')}
+  data-placeholder={t('search.placeholder')}
+  data-dev-notice={t('search.devNotice')}
+>
+</div>
+
+<script>
+  function loadScript(src: string) {
+    return new Promise<void>((resolve, reject) => {
+      const el = document.createElement('script');
+      el.src = src;
+      el.onload = () => resolve();
+      el.onerror = () => reject(new Error(`Falha ao carregar ${src}`));
+      document.head.append(el);
+    });
+  }
+
+  async function init(container: HTMLElement) {
+    const { bundle = '/pagefind/', placeholder = '', devNotice = '' } = container.dataset;
+    try {
+      const css = document.createElement('link');
+      css.rel = 'stylesheet';
+      css.href = `${bundle}pagefind-ui.css`;
+      document.head.append(css);
+      await loadScript(`${bundle}pagefind-ui.js`);
+      // @ts-expect-error — PagefindUI é exposto globalmente pelo script acima.
+      new window.PagefindUI({
+        element: container,
+        bundlePath: bundle,
+        showImages: false,
+        showSubResults: true,
+        resetStyles: false,
+        translations: { placeholder },
+      });
+    } catch {
+      container.innerHTML = `<p class="search-notice">${devNotice}</p>`;
+    }
+  }
+
+  const container = document.querySelector<HTMLElement>('[data-search]');
+  if (container) {
+    // Carrega a busca só quando ela entra na tela, mantendo a página leve.
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) {
+        observer.disconnect();
+        init(container);
+      }
+    });
+    observer.observe(container);
+  }
+</script>
+
+<style>
+  .search {
+    min-height: 3.25rem;
+    --pagefind-ui-scale: 0.85;
+    --pagefind-ui-primary: var(--accent);
+    --pagefind-ui-text: var(--fg);
+    --pagefind-ui-background: var(--bg-elevated);
+    --pagefind-ui-border: var(--border-strong);
+    --pagefind-ui-tag: var(--bg-subtle);
+    --pagefind-ui-border-width: 1px;
+    --pagefind-ui-border-radius: 14px;
+    --pagefind-ui-font: var(--font-sans);
+  }
+  .search :global(.pagefind-ui__search-input) {
+    font-weight: 500;
+  }
+  .search :global(.pagefind-ui__result-link) {
+    color: var(--fg);
+  }
+  .search :global(.pagefind-ui__result-excerpt),
+  .search :global(.pagefind-ui__message) {
+    color: var(--fg-muted);
+  }
+  .search :global(mark) {
+    background: var(--accent-soft);
+    color: var(--fg);
+    border-radius: 3px;
+  }
+  .search :global(.search-notice) {
+    padding: 0.9rem 1.1rem;
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius);
+    color: var(--fg-muted);
+    font-size: 0.9rem;
+  }
+</style>

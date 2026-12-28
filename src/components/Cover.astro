@@ -1,0 +1,68 @@
+---
+/**
+ * Capa gerada em CSS para projetos sem imagem: um gradiente com tom
+ * derivado do título (sempre o mesmo para o mesmo projeto) e as iniciais.
+ */
+interface Props {
+  title: string;
+}
+const { title } = Astro.props;
+
+let hash = 0;
+for (const char of title) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+const shift = (hash % 120) - 60;
+const angle = 100 + (hash % 80);
+const initials = title
+  .split(/[\s-]+/)
+  .filter(Boolean)
+  .map((w) => w[0])
+  .slice(0, 2)
+  .join('')
+  .toUpperCase();
+---
+
+<div class="cover" style={`--shift: ${shift}; --angle: ${angle}deg`} aria-hidden="true">
+  <span>{initials}</span>
+</div>
+
+<style>
+  .cover {
+    --a: var(--accent);
+    /* Fallback para navegadores sem "relative color syntax". */
+    --b: color-mix(in oklch, var(--accent), #ff6ad5 45%);
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    background:
+      radial-gradient(circle at 20% 20%, rgb(255 255 255 / 0.35), transparent 45%),
+      linear-gradient(var(--angle), var(--a), var(--b));
+    transition: transform 0.5s var(--ease);
+  }
+  @supports (color: oklch(from red l c h)) {
+    .cover {
+      /* Gira o matiz da cor de destaque de forma determinística por projeto. */
+      --b: oklch(from var(--accent) calc(l + 0.08) c calc(h + var(--shift)));
+    }
+  }
+  .cover::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgb(255 255 255 / 0.12) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.12) 1px, transparent 1px);
+    background-size: 28px 28px;
+    mask-image: radial-gradient(circle at 70% 60%, black, transparent 75%);
+  }
+  span {
+    position: relative;
+    z-index: 1;
+    font-size: clamp(2.5rem, 7vw, 3.75rem);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    color: rgb(255 255 255 / 0.92);
+    text-shadow: 0 6px 24px rgb(0 0 0 / 0.18);
+  }
+</style>

@@ -1,0 +1,231 @@
+---
+import { Image } from 'astro:assets';
+import { render } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Icon from '@/components/Icon.astro';
+import site from '@/site.config';
+import { localeMeta, type Locale } from '@/i18n/config';
+import { formatDate, localeParam, localizePath, useTranslations } from '@/i18n/utils';
+import {
+  entryLocale,
+  entrySlug,
+  findTranslations,
+  getPosts,
+  readingTime,
+  slugifyTag,
+  type Post,
+} from '@/lib/content';
+
+export async function getStaticPaths() {
+  if (!site.features.blog) return [];
+  const all = await getPosts();
+  return all.map((post) => {
+    const lang = entryLocale(post);
+    const sameLang = all.filter((p) => entryLocale(p) === lang);
+    const index = sameLang.indexOf(post);
+    return {
+      params: { locale: localeParam(lang), slug: entrySlug(post) },
+      props: {
+        post,
+        lang,
+        translations: findTranslations(post, all),
+        // Lista ordenada do mais novo para o mais antigo.
+        newer: sameLang[index - 1],
+        older: sameLang[index + 1],
+      },
+    };
+  });
+}
+
+interface Props {
+  post: Post;
+  lang: Locale;
+  translations: Partial<Record<Locale, string>>;
+  newer?: Post;
+  older?: Post;
+}
+
+const { post, lang, translations, newer, older } = Astro.props;
+const { title, description, pubDate, updatedDate, tags, cover, coverAlt } = post.data;
+const t = useTranslations(lang);
+const { Content } = await render(post);
+
+const alternates = Object.fromEntries(
+  Object.entries(translations).map(([l, slug]) => [l, localizePath(`/blog/${slug}/`, l as Locale)]),
+) as Partial<Record<Locale, string>>;
+const otherVersions = Object.entries(alternates).filter(([l]) => l !== lang) as [Locale, string][];
+const postHref = (p: Post) => localizePath(`/blog/${entrySlug(p)}/`, lang);
+---
+
+<BaseLayout
+  lang={lang}
+  title={title}
+  description={description}
+  image={cover}
+  imageAlt={coverAlt}
+  type="article"
+  publishedTime={pubDate}
+  modifiedTime={updatedDate}
+  tags={tags}
+  alternates={alternates}
+>
+  <article class="container container-prose" data-pagefind-body>
+    <header class="page-head">
+      <a class="link-arrow back" href={localizePath('/blog/', lang)} data-pagefind-ignore>
+        <Icon name="arrowLeft" size={16} />
+        {t('blog.back')}
+      </a>
+      <div class="meta" data-pagefind-ignore>
+        <time datetime={pubDate.toISOString()}>{formatDate(pubDate, lang)}</time>
+        <span aria-hidden="true">·</span>
+        <span>{t('blog.readingTime', { n: readingTime(post.body) })}</span>
+      </div>
+      <h1 data-pagefind-meta="title">{title}</h1>
+      <p>{description}</p>
+      {
+        tags.length > 0 && (
+          <ul class="tag-list tags" data-pagefind-ignore>
+            {tags.map((tag) => (
+              <li>
+                <a class="tag" href={localizePath(`/blog/tags/${slugifyTag(tag)}/`, lang)} data-pagefind-filter="tag">
+                  #{tag}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+      {
+        otherVersions.length > 0 && (
+          <p class="translation" data-pagefind-ignore>
+            <Icon name="globe" size={16} />
+            {t('blog.translation')}{' '}
+            {otherVersions.map(([l, href], i) => (
+              <>
+                {i > 0 && ', '}
+                <a href={href} hreflang={localeMeta[l].htmlLang} lang={localeMeta[l].htmlLang}>
+                  {localeMeta[l].label}
+                </a>
+              </>
+            ))}
+          </p>
+        )
+      }
+    </header>
+
+    {
+      cover && (
+        <Image class="post-cover" src={cover} alt={coverAlt ?? ''} widths={[720, 1440]} sizes="(min-width: 768px) 720px, 100vw" loading="eager" />
+      )
+    }
+
+    <div class="prose">
+      <Content />
+    </div>
+
+    {
+      updatedDate && (
+        <p class="updated muted" data-pagefind-ignore>
+          {t('blog.updated')} <time datetime={updatedDate.toISOString()}>{formatDate(updatedDate, lang)}</time>
+        </p>
+      )
+    }
+
+    {
+      (newer || older) && (
+        <nav class="pager" data-pagefind-ignore>
+          {older ? (
+            <a href={postHref(older)} class="prev">
+              <Icon name="arrowLeft" size={16} />
+              <span>{older.data.title}</span>
+            </a>
+          ) : (
+            <span />
+          )}
+          {newer && (
+            <a href={postHref(newer)} class="next">
+              <span>{newer.data.title}</span>
+              <Icon name="arrowRight" size={16} />
+            </a>
+          )}
+        </nav>
+      )
+    }
+  </article>
+</BaseLayout>
+
+<style>
+  .back {
+    margin-bottom: 1.5rem;
+  }
+  .meta {
+    display: flex;
+    gap: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    color: var(--fg-faint);
+    margin-bottom: 0.75rem;
+  }
+  .tags {
+    margin-top: 1.25rem;
+  }
+  .translation {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    margin-top: 1.25rem !important;
+    font-size: 0.9rem !important;
+  }
+  .translation a {
+    color: var(--accent-fg);
+  }
+  article :global(.post-cover) {
+    width: 100%;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+    margin-bottom: 2.5rem;
+  }
+  .updated {
+    margin-top: 3rem;
+    font-size: 0.9rem;
+  }
+  .pager {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-block: 3rem clamp(3rem, 8vw, 5rem);
+    padding-top: 2rem;
+    border-top: 1px solid var(--border);
+  }
+  .pager a {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 1rem 1.15rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-weight: 600;
+    font-size: 0.95rem;
+    text-decoration: none;
+    transition:
+      border-color 0.2s var(--ease),
+      color 0.2s var(--ease);
+  }
+  .pager a:hover {
+    border-color: var(--accent);
+    color: var(--accent-fg);
+  }
+  .pager svg {
+    flex: none;
+  }
+  .next {
+    justify-content: flex-end;
+    text-align: right;
+  }
+  @media (max-width: 640px) {
+    .pager {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

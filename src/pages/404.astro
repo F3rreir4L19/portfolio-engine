@@ -1,0 +1,65 @@
+---
+/**
+ * O GitHub Pages serve /404.html para qualquer endereço inexistente, então
+ * esta página não sabe em que idioma o visitante estava: mostra os dois.
+ */
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { defaultLocale, locales } from '@/i18n/config';
+import { localizePath, useTranslations } from '@/i18n/utils';
+
+const lang = defaultLocale;
+const others = locales.filter((l) => l !== lang);
+const t = useTranslations(lang);
+const alternates = Object.fromEntries(locales.map((l) => [l, localizePath('/', l)]));
+---
+
+<BaseLayout lang={lang} title={t('404.title')} alternates={alternates} noindex>
+  <div class="container wrap">
+    <p class="code" aria-hidden="true">404</p>
+    <h1>{t('404.title')}</h1>
+    <p class="muted">{t('404.text')}</p>
+    <a class="btn btn-primary" href={localizePath('/', lang)}>{t('404.back')}</a>
+    {
+      others.map((l) => {
+        const tl = useTranslations(l);
+        return (
+          <p class="other muted" lang={l}>
+            {tl('404.title')} — <a href={localizePath('/', l)}>{tl('404.back')}</a>
+          </p>
+        );
+      })
+    }
+  </div>
+</BaseLayout>
+
+<style>
+  .wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    text-align: center;
+    padding-block: clamp(4rem, 14vw, 9rem);
+  }
+  .code {
+    font-family: var(--font-mono);
+    font-size: clamp(4rem, 16vw, 8rem);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.06em;
+    background: linear-gradient(135deg, var(--accent), color-mix(in oklab, var(--accent) 50%, #ff6ad5));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .btn {
+    margin-top: 0.5rem;
+  }
+  .other {
+    margin-top: 1rem;
+    font-size: 0.9rem;
+  }
+  .other a {
+    color: var(--accent-fg);
+  }
+</style>

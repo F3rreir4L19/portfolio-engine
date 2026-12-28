@@ -1,0 +1,179 @@
+---
+import site from '@/site.config';
+import { locales, localeMeta, type Locale } from '@/i18n/config';
+import { localizePath, stripLocale, useTranslations } from '@/i18n/utils';
+import ThemeToggle from './ThemeToggle.astro';
+
+interface Props {
+  lang: Locale;
+  alternates: Partial<Record<Locale, string>>;
+}
+
+const { lang, alternates } = Astro.props;
+const t = useTranslations(lang);
+const current = stripLocale(Astro.url.pathname);
+
+const nav = [
+  { href: '/', label: t('nav.home'), match: (p: string) => p === '/' || p === '' },
+  site.features.projects && { href: '/projects/', label: t('nav.projects'), match: (p: string) => p.startsWith('/projects') },
+  site.features.blog && { href: '/blog/', label: t('nav.blog'), match: (p: string) => p.startsWith('/blog') },
+].filter(Boolean) as { href: string; label: string; match: (p: string) => boolean }[];
+
+const otherLocales = locales.filter((l) => l !== lang);
+const initials = site.name
+  .split(/\s+/)
+  .map((w) => w[0])
+  .slice(0, 2)
+  .join('')
+  .toUpperCase();
+---
+
+<header class="site-header">
+  <div class="container inner">
+    <a href={localizePath('/', lang)} class="brand" aria-label={site.name}>
+      <span class="logo" aria-hidden="true">{initials}</span>
+      <span class="brand-name">{site.name}</span>
+    </a>
+
+    <nav aria-label={t('nav.label')}>
+      <ul>
+        {
+          nav.map((item) => (
+            <li>
+              <a href={localizePath(item.href, lang)} aria-current={item.match(current) ? 'page' : undefined}>
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div class="actions">
+      {
+        otherLocales.map((l) => (
+          <a
+            class="icon-btn lang"
+            href={alternates[l] ?? localizePath('/', l)}
+            hreflang={localeMeta[l].htmlLang}
+            lang={localeMeta[l].htmlLang}
+            title={`${t('lang.switch')}: ${localeMeta[l].label}`}
+            aria-label={`${t('lang.switch')}: ${localeMeta[l].label}`}
+          >
+            {l.toUpperCase()}
+          </a>
+        ))
+      }
+      <ThemeToggle label={t('theme.toggle')} />
+    </div>
+  </div>
+</header>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: color-mix(in oklab, var(--bg) 78%, transparent);
+    backdrop-filter: saturate(180%) blur(14px);
+    -webkit-backdrop-filter: saturate(180%) blur(14px);
+    border-bottom: 1px solid color-mix(in oklab, var(--border) 70%, transparent);
+  }
+  .inner {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    height: 4rem;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-decoration: none;
+    margin-right: auto;
+    min-width: 0;
+  }
+  .logo {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 9px;
+    background: linear-gradient(135deg, var(--accent), color-mix(in oklab, var(--accent) 55%, #ff6ad5));
+    color: white;
+    font-size: 0.8rem;
+    letter-spacing: 0;
+    flex: none;
+  }
+  .brand-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  nav ul {
+    display: flex;
+    gap: 0.25rem;
+    list-style: none;
+    padding: 0;
+  }
+  nav a {
+    display: block;
+    padding: 0.4rem 0.75rem;
+    border-radius: 999px;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--fg-muted);
+    text-decoration: none;
+    transition:
+      color 0.2s var(--ease),
+      background-color 0.2s var(--ease);
+  }
+  nav a:hover {
+    color: var(--fg);
+  }
+  nav a[aria-current='page'] {
+    color: var(--fg);
+    background: var(--bg-subtle);
+  }
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+  :global(.icon-btn) {
+    display: inline-grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--fg-muted);
+    text-decoration: none;
+    transition:
+      color 0.2s var(--ease),
+      border-color 0.2s var(--ease);
+  }
+  :global(.icon-btn:hover) {
+    color: var(--fg);
+    border-color: var(--border);
+  }
+  .lang {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  @media (max-width: 640px) {
+    .brand-name {
+      display: none;
+    }
+    .inner {
+      gap: 0.5rem;
+    }
+    nav a {
+      padding-inline: 0.6rem;
+    }
+  }
+</style>

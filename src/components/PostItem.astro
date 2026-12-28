@@ -1,0 +1,80 @@
+---
+import type { Locale } from '@/i18n/config';
+import { formatDate, localizePath, useTranslations } from '@/i18n/utils';
+import { entrySlug, readingTime, type Post } from '@/lib/content';
+
+interface Props {
+  post: Post;
+  lang: Locale;
+  headingLevel?: 'h2' | 'h3';
+}
+
+const { post, lang, headingLevel: Heading = 'h3' } = Astro.props;
+const t = useTranslations(lang);
+const href = localizePath(`/blog/${entrySlug(post)}/`, lang);
+---
+
+<article class="post">
+  <div class="meta">
+    <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate, lang, 'short')}</time>
+    <span aria-hidden="true">·</span>
+    <span>{t('blog.readingTime', { n: readingTime(post.body) })}</span>
+    {post.data.draft && <span class="draft">draft</span>}
+  </div>
+  <Heading class="title"><a href={href}>{post.data.title}</a></Heading>
+  <p class="muted">{post.data.description}</p>
+</article>
+
+<style>
+  .post {
+    position: relative;
+    display: grid;
+    gap: 0.4rem;
+    padding: 1.4rem 1.5rem;
+    margin-inline: -1.5rem;
+    border-radius: var(--radius);
+    transition: background-color 0.2s var(--ease);
+  }
+  .post:hover {
+    background: var(--bg-subtle);
+  }
+  .meta {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--fg-faint);
+  }
+  .title {
+    font-size: 1.25rem;
+    letter-spacing: -0.02em;
+  }
+  .title a {
+    text-decoration: none;
+  }
+  .title a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .post:hover .title a {
+    color: var(--accent-fg);
+  }
+  p {
+    font-size: 0.975rem;
+  }
+  .draft {
+    padding: 0 0.4rem;
+    border-radius: 4px;
+    background: #f5a524;
+    color: #1a1200;
+    font-weight: 600;
+  }
+  @media (max-width: 640px) {
+    .post {
+      margin-inline: -1rem;
+      padding-inline: 1rem;
+    }
+  }
+</style>

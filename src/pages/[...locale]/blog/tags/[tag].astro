@@ -1,0 +1,71 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PostItem from '@/components/PostItem.astro';
+import site from '@/site.config';
+import { locales, type Locale } from '@/i18n/config';
+import { localeParam, localizePath, useTranslations } from '@/i18n/utils';
+import { collectTags, getPosts, slugifyTag, type Post, type TagInfo } from '@/lib/content';
+
+export async function getStaticPaths() {
+  if (!site.features.blog) return [];
+  const paths = [];
+  for (const lang of locales) {
+    const posts = await getPosts(lang);
+    for (const tag of collectTags(posts)) {
+      paths.push({
+        params: { locale: localeParam(lang), tag: tag.slug },
+        props: {
+          lang,
+          tag,
+          posts: posts.filter((p) => p.data.tags.some((t) => slugifyTag(t) === tag.slug)),
+        },
+      });
+    }
+  }
+  return paths;
+}
+
+interface Props {
+  lang: Locale;
+  tag: TagInfo;
+  posts: Post[];
+}
+
+const { lang, tag, posts } = Astro.props;
+const t = useTranslations(lang);
+
+// A mesma tag pode não existir no outro idioma; nesse caso o seletor de idioma leva à lista de tags.
+const alternates: Partial<Record<Locale, string>> = {};
+for (const l of locales) {
+  const tags = collectTags(await getPosts(l));
+  alternates[l] = tags.some((x) => x.slug === tag.slug)
+    ? localizePath(`/blog/tags/${tag.slug}/`, l)
+    : localizePath('/blog/tags/', l);
+}
+---
+
+<BaseLayout lang={lang} title={`#${tag.name}`} description={`${t('blog.taggedWith')} #${tag.name}`} alternates={alternates}>
+  <div class="container container-prose">
+    <header class="page-head">
+      <a class="link-arrow" href={localizePath('/blog/tags/', lang)}>← {t('blog.allTags')}</a>
+      <p class="eyebrow">{t('blog.taggedWith')}</p>
+      <h1>#{tag.name}</h1>
+    </header>
+    <div class="list">
+      {posts.map((post) => <PostItem post={post} lang={lang} headingLevel="h2" />)}
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .page-head .link-arrow {
+    display: inline-flex;
+    margin-bottom: 1.5rem;
+  }
+  .eyebrow {
+    margin-bottom: 0.5rem;
+  }
+  .list {
+    padding-bottom: clamp(3rem, 8vw, 5rem);
+  }
+</style>

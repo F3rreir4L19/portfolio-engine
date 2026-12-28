@@ -1,0 +1,229 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ProjectCard from '@/components/ProjectCard.astro';
+import PostItem from '@/components/PostItem.astro';
+import Icon from '@/components/Icon.astro';
+import site from '@/site.config';
+import type { Locale } from '@/i18n/config';
+import { localeStaticPaths, localizePath, useTranslations, withBase } from '@/i18n/utils';
+import { getPosts, getProjects } from '@/lib/content';
+
+export const getStaticPaths = localeStaticPaths;
+
+const { lang } = Astro.props as { lang: Locale };
+const t = useTranslations(lang);
+
+const projects = site.features.projects
+  ? (await getProjects(lang)).slice(0, site.home.featuredProjects)
+  : [];
+const posts = site.features.blog ? (await getPosts(lang)).slice(0, site.home.latestPosts) : [];
+const contactHref = site.email ? `mailto:${site.email}` : site.socials[0]?.href;
+---
+
+<BaseLayout lang={lang}>
+  <section class="hero">
+    <div class="glow" aria-hidden="true"></div>
+    <div class="container hero-inner">
+      {
+        site.avatar && (
+          <img class="avatar" src={withBase(site.avatar)} alt={site.name} width="88" height="88" />
+        )
+      }
+      {
+        site.availableForWork && (
+          <p class="badge">
+            <span class="dot" aria-hidden="true" />
+            {t('home.available')}
+          </p>
+        )
+      }
+      <h1>
+        <span class="name">{site.name}</span>
+        <span class="role">{site.role[lang]}</span>
+      </h1>
+      <p class="bio">{site.bio[lang]}</p>
+      <div class="cta">
+        {
+          contactHref && (
+            <a class="btn btn-primary" href={contactHref}>
+              <Icon name="mail" size={18} />
+              {t('home.contact')}
+            </a>
+          )
+        }
+        {
+          site.resumeUrl && (
+            <a class="btn" href={withBase(site.resumeUrl)} target="_blank" rel="noopener">
+              <Icon name="file" size={18} />
+              {t('home.resume')}
+            </a>
+          )
+        }
+        <ul class="socials">
+          {
+            site.socials
+              .filter((s) => s.icon !== 'mail')
+              .map((s) => (
+                <li>
+                  <a class="icon-btn" href={s.href} aria-label={s.label} title={s.label} target="_blank" rel="me noopener">
+                    <Icon name={s.icon} />
+                  </a>
+                </li>
+              ))
+          }
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  {
+    projects.length > 0 && (
+      <section class="section container">
+        <div class="section-head">
+          <h2>{t('home.featured')}</h2>
+          <a class="link-arrow" href={localizePath('/projects/', lang)}>
+            {t('home.allProjects')} <Icon name="arrowRight" size={16} />
+          </a>
+        </div>
+        <div class="grid">
+          {projects.map((project, i) => (
+            <ProjectCard project={project} lang={lang} eager={i < 2} />
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  {
+    posts.length > 0 && (
+      <section class="section container container-prose">
+        <div class="section-head">
+          <h2>{t('home.latest')}</h2>
+          <a class="link-arrow" href={localizePath('/blog/', lang)}>
+            {t('home.allPosts')} <Icon name="arrowRight" size={16} />
+          </a>
+        </div>
+        <div class="posts">
+          {posts.map((post) => (
+            <PostItem post={post} lang={lang} />
+          ))}
+        </div>
+      </section>
+    )
+  }
+</BaseLayout>
+
+<style>
+  .hero {
+    position: relative;
+    overflow: hidden;
+    padding-block: clamp(4rem, 12vw, 8rem) clamp(3rem, 8vw, 5rem);
+    border-bottom: 1px solid var(--border);
+  }
+  .glow {
+    position: absolute;
+    inset: -40% -10% auto;
+    height: 120%;
+    background:
+      radial-gradient(40% 50% at 25% 40%, color-mix(in oklab, var(--accent) 22%, transparent), transparent 70%),
+      radial-gradient(35% 45% at 75% 30%, color-mix(in oklab, var(--accent) 12%, #ff6ad5 10%), transparent 70%);
+    filter: blur(20px);
+    pointer-events: none;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, black, transparent 75%);
+    opacity: 0.6;
+    pointer-events: none;
+  }
+  .hero-inner {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1.25rem;
+  }
+  .avatar {
+    border-radius: 50%;
+    border: 3px solid var(--bg-elevated);
+    box-shadow: var(--shadow);
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.3rem 0.8rem 0.3rem 0.65rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--bg-elevated) 70%, transparent);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--fg-muted);
+  }
+  .dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: #22c55e;
+    box-shadow: 0 0 0 0 rgb(34 197 94 / 0.6);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    70% {
+      box-shadow: 0 0 0 8px rgb(34 197 94 / 0);
+    }
+    100% {
+      box-shadow: 0 0 0 0 rgb(34 197 94 / 0);
+    }
+  }
+  h1 {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    font-size: clamp(2.75rem, 8vw, 5rem);
+    letter-spacing: -0.045em;
+    line-height: 1;
+  }
+  .role {
+    font-size: 0.5em;
+    letter-spacing: -0.03em;
+    background: linear-gradient(90deg, var(--accent-fg), color-mix(in oklab, var(--accent-fg) 50%, #ff6ad5));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .bio {
+    max-width: 38rem;
+    font-size: clamp(1.075rem, 2vw, 1.25rem);
+    color: var(--fg-muted);
+  }
+  .cta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+  }
+  .socials {
+    display: flex;
+    gap: 0.25rem;
+    list-style: none;
+    padding: 0;
+    margin-left: 0.25rem;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+    gap: 1.5rem;
+  }
+  .posts {
+    display: grid;
+    gap: 0.25rem;
+  }
+</style>

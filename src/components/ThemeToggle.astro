@@ -1,0 +1,46 @@
+---
+import Icon from './Icon.astro';
+
+interface Props {
+  label: string;
+}
+const { label } = Astro.props;
+---
+
+<button type="button" class="icon-btn theme-toggle" data-theme-toggle aria-label={label} title={label}>
+  <Icon name="sun" class="icon-sun" />
+  <Icon name="moon" class="icon-moon" />
+</button>
+
+<style>
+  /* :global porque o <svg> é renderizado pelo componente Icon, fora deste escopo. */
+  .theme-toggle :global(.icon-moon) {
+    display: none;
+  }
+  :global([data-theme='dark']) .theme-toggle :global(.icon-sun) {
+    display: none;
+  }
+  :global([data-theme='dark']) .theme-toggle :global(.icon-moon) {
+    display: block;
+  }
+</style>
+
+<script>
+  const root = document.documentElement;
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]')) {
+    button.addEventListener('click', () => {
+      const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      root.dataset.theme = next;
+      try {
+        localStorage.setItem('theme', next);
+      } catch {}
+    });
+  }
+  // Acompanha mudanças do sistema enquanto o visitante não escolheu um tema.
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+    try {
+      if (localStorage.getItem('theme')) return;
+    } catch {}
+    if (root.dataset.themeDefault === 'system') root.dataset.theme = e.matches ? 'dark' : 'light';
+  });
+</script>

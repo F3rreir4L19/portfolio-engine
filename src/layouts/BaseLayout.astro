@@ -1,0 +1,90 @@
+---
+import '@/styles/global.css';
+import site from '@/site.config';
+import { locales, localeMeta, type Locale } from '@/i18n/config';
+import { localizePath, stripLocale, useTranslations, withBase } from '@/i18n/utils';
+import SEO, { type SEOProps } from '@/components/SEO.astro';
+import Header from '@/components/Header.astro';
+import Footer from '@/components/Footer.astro';
+
+type Props = Omit<SEOProps, 'alternates' | 'title' | 'description'> & {
+  /** Título da página; o nome do site é adicionado automaticamente. */
+  title?: string;
+  description?: string;
+  /**
+   * href (com base path) desta página em cada idioma. Se omitido, assume
+   * que a mesma rota existe em todos os idiomas. Para posts, passe apenas
+   * os idiomas em que existe tradução.
+   */
+  alternates?: Partial<Record<Locale, string>>;
+};
+
+const { lang, title, description = site.description[lang], alternates: alternatesProp, ...seo } = Astro.props;
+const t = useTranslations(lang);
+
+const route = stripLocale(Astro.url.pathname);
+const alternates =
+  alternatesProp ?? Object.fromEntries(locales.map((l) => [l, localizePath(route, l)]));
+
+const fullTitle = title ? `${title} · ${site.name}` : site.title;
+---
+
+<!doctype html>
+<html
+  lang={localeMeta[lang].htmlLang}
+  data-theme-default={site.theme.defaultMode}
+  style={`--accent: ${site.theme.accent}`}
+>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content={Astro.generator} />
+    <link rel="icon" href={withBase('/favicon.svg')} type="image/svg+xml" />
+    <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b0b10" media="(prefers-color-scheme: dark)" />
+
+    <!-- Aplica o tema antes da primeira pintura, evitando o "flash" de tema errado. -->
+    <script is:inline>
+      (function () {
+        var root = document.documentElement;
+        var mode = root.dataset.themeDefault;
+        var stored = null;
+        try {
+          stored = localStorage.getItem('theme');
+        } catch (e) {}
+        var system = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        root.dataset.theme = stored || (mode === 'system' ? system : mode);
+      })();
+    </script>
+
+    <SEO lang={lang} title={fullTitle} description={description} alternates={alternates} {...seo} />
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">{t('nav.skip')}</a>
+    <Header lang={lang} alternates={alternates} />
+    <main id="main">
+      <slot />
+    </main>
+    <Footer lang={lang} />
+  </body>
+</html>
+
+<style>
+  .skip-link {
+    position: absolute;
+    left: 1rem;
+    top: -4rem;
+    z-index: 100;
+    padding: 0.6rem 1rem;
+    border-radius: var(--radius-sm);
+    background: var(--fg);
+    color: var(--bg);
+    font-weight: 600;
+    text-decoration: none;
+    transition: top 0.2s var(--ease);
+  }
+  .skip-link:focus {
+    top: 1rem;
+  }
+</style>

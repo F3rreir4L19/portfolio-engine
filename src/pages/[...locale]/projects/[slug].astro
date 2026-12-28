@@ -1,0 +1,116 @@
+---
+import { Image } from 'astro:assets';
+import { render } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Cover from '@/components/Cover.astro';
+import Icon from '@/components/Icon.astro';
+import site from '@/site.config';
+import type { Locale } from '@/i18n/config';
+import { formatDate, localeParam, localizePath, useTranslations } from '@/i18n/utils';
+import { entryLocale, entrySlug, findTranslations, getProjects, type Project } from '@/lib/content';
+
+export async function getStaticPaths() {
+  if (!site.features.projects) return [];
+  const all = await getProjects();
+  return all.map((project) => {
+    const lang = entryLocale(project);
+    const translations = findTranslations(project, all);
+    return {
+      params: { locale: localeParam(lang), slug: entrySlug(project) },
+      props: { project, lang, translations },
+    };
+  });
+}
+
+interface Props {
+  project: Project;
+  lang: Locale;
+  translations: Partial<Record<Locale, string>>;
+}
+
+const { project, lang, translations } = Astro.props;
+const { title, description, date, stack, repo, demo, cover, coverAlt } = project.data;
+const t = useTranslations(lang);
+const { Content } = await render(project);
+
+const alternates = Object.fromEntries(
+  Object.entries(translations).map(([l, slug]) => [l, localizePath(`/projects/${slug}/`, l as Locale)]),
+);
+---
+
+<BaseLayout lang={lang} title={title} description={description} image={cover} imageAlt={coverAlt} alternates={alternates}>
+  <article class="container container-prose">
+    <header class="page-head">
+      <a class="link-arrow back" href={localizePath('/projects/', lang)}>
+        <Icon name="arrowLeft" size={16} />
+        {t('projects.back')}
+      </a>
+      <p class="eyebrow">{formatDate(date, lang)}</p>
+      <h1>{title}</h1>
+      <p>{description}</p>
+      {
+        stack.length > 0 && (
+          <ul class="tag-list stack">
+            {stack.map((s) => (
+              <li class="tag">{s}</li>
+            ))}
+          </ul>
+        )
+      }
+      {
+        (repo || demo) && (
+          <div class="actions">
+            {demo && (
+              <a class="btn btn-primary" href={demo} target="_blank" rel="noopener">
+                <Icon name="external" size={18} /> {t('projects.demo')}
+              </a>
+            )}
+            {repo && (
+              <a class="btn" href={repo} target="_blank" rel="noopener">
+                <Icon name="github" size={18} /> {t('projects.code')}
+              </a>
+            )}
+          </div>
+        )
+      }
+    </header>
+
+    <div class="media">
+      {cover ? <Image src={cover} alt={coverAlt ?? ''} widths={[720, 1440]} sizes="(min-width: 768px) 720px, 100vw" loading="eager" /> : <Cover title={title} />}
+    </div>
+
+    <div class="prose">
+      <Content />
+    </div>
+  </article>
+</BaseLayout>
+
+<style>
+  .back {
+    margin-bottom: 1.5rem;
+  }
+  .stack {
+    margin-top: 1.25rem;
+  }
+  .actions {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-top: 1.5rem;
+  }
+  .media {
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+    margin-bottom: 2.5rem;
+  }
+  .media :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .prose {
+    padding-bottom: clamp(3rem, 8vw, 5rem);
+  }
+</style>

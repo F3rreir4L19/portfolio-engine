@@ -1,0 +1,53 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import site from '@/site.config';
+import type { Locale } from '@/i18n/config';
+import { localeStaticPaths, localizePath, useTranslations } from '@/i18n/utils';
+import { collectTags, getPosts } from '@/lib/content';
+
+export function getStaticPaths() {
+  return site.features.blog ? localeStaticPaths() : [];
+}
+
+const { lang } = Astro.props as { lang: Locale };
+const t = useTranslations(lang);
+const tags = collectTags(await getPosts(lang)).sort((a, b) => a.name.localeCompare(b.name, lang));
+---
+
+<BaseLayout lang={lang} title={t('blog.allTags')}>
+  <div class="container container-prose">
+    <header class="page-head">
+      <a class="link-arrow" href={localizePath('/blog/', lang)}>← {t('blog.back')}</a>
+      <h1>{t('blog.allTags')}</h1>
+    </header>
+    <ul class="tag-list cloud">
+      {
+        tags.map((tag) => (
+          <li>
+            <a class="tag" href={localizePath(`/blog/tags/${tag.slug}/`, lang)}>
+              #{tag.name} <span class="count">{tag.count}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</BaseLayout>
+
+<style>
+  .page-head .link-arrow {
+    margin-bottom: 1.5rem;
+  }
+  .cloud {
+    gap: 0.6rem;
+    padding-bottom: clamp(3rem, 8vw, 5rem);
+  }
+  .cloud .tag {
+    font-size: 0.875rem;
+    padding: 0.35rem 0.8rem;
+    gap: 0.5rem;
+  }
+  .count {
+    color: var(--fg-faint);
+  }
+</style>
