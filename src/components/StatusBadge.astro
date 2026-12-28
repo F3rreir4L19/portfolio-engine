@@ -1,0 +1,51 @@
+---
+import type { Locale } from '@/i18n/config';
+import { useTranslations } from '@/i18n/utils';
+
+interface Props {
+  status: 'wip' | 'active' | 'done' | 'archived';
+  lang: Locale;
+}
+const { status, lang } = Astro.props;
+const t = useTranslations(lang);
+---
+
+<span class={`status status-${status}`}>
+  <span class="dot" aria-hidden="true"></span>
+  {t(`status.${status}` as const)}
+</span>
+
+<style>
+  .status {
+    --c: var(--accent);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.15rem 0.6rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in oklab, var(--c) 35%, transparent);
+    background: color-mix(in oklab, var(--c) 12%, transparent);
+    color: color-mix(in oklab, var(--c) 70%, var(--fg));
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .dot {
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 50%;
+    background: var(--c);
+  }
+  .status-wip {
+    --c: #f5a524;
+  }
+  .status-active {
+    --c: #22c55e;
+  }
+  .status-done {
+    --c: var(--accent);
+  }
+  .status-archived {
+    --c: #8a8a99;
+  }
+</style>

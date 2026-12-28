@@ -1,102 +1,136 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import ProjectCard from '@/components/ProjectCard.astro';
+import ProjectGrid from '@/components/ProjectGrid.astro';
 import PostItem from '@/components/PostItem.astro';
+import HeroAside from '@/components/HeroAside.astro';
+import AboutSection from '@/components/AboutSection.astro';
+import ContactSection from '@/components/ContactSection.astro';
 import Icon from '@/components/Icon.astro';
 import site from '@/site.config';
 import type { Locale } from '@/i18n/config';
-import { localeStaticPaths, localizePath, useTranslations, withBase } from '@/i18n/utils';
-import { getPosts, getProjects } from '@/lib/content';
+import {
+  isExternal,
+  localeStaticPaths,
+  localizePath,
+  resolveHref,
+  useTranslations,
+  withBase,
+} from '@/i18n/utils';
+import { getPosts, getProjects, isBlogActive } from '@/lib/content';
 
 export const getStaticPaths = localeStaticPaths;
 
 const { lang } = Astro.props as { lang: Locale };
 const t = useTranslations(lang);
+const hero = site.hero ?? {};
 
 const projects = site.features.projects
   ? (await getProjects(lang)).slice(0, site.home.featuredProjects)
   : [];
-const posts = site.features.blog ? (await getPosts(lang)).slice(0, site.home.latestPosts) : [];
-const contactHref = site.email ? `mailto:${site.email}` : site.socials[0]?.href;
+const posts = (await isBlogActive()) ? (await getPosts(lang)).slice(0, site.home.latestPosts) : [];
+
+/** "Eu construo *projetos úteis*" → partes normais e destacadas. */
+const headline = hero.headline?.[lang]
+  .split(/(\*[^*]+\*)/)
+  .filter(Boolean)
+  .map((part) => ({ text: part.replace(/^\*|\*$/g, ''), highlight: part.startsWith('*') }));
+
+const hasAside = (hero.stats?.length ?? 0) > 0 || !!hero.terminal;
+
+// Botões: os configurados ou, por padrão, e-mail + currículo.
+type Button = { label: string; href: string; primary: boolean; icon?: 'mail' | 'file' };
+const buttons: Button[] = hero.actions
+  ? hero.actions.map((a) => ({ label: a.label[lang], href: resolveHref(a.href, lang), primary: !!a.primary }))
+  : [
+      ...(site.email ? [{ label: t('home.contact'), href: `mailto:${site.email}`, primary: true, icon: 'mail' as const }] : []),
+      ...(site.resumeUrl ? [{ label: t('home.resume'), href: withBase(site.resumeUrl), primary: false, icon: 'file' as const }] : []),
+    ];
 ---
 
 <BaseLayout lang={lang}>
   <section class="hero">
     <div class="glow" aria-hidden="true"></div>
-    <div class="container hero-inner">
-      {
-        site.avatar && (
-          <img class="avatar" src={withBase(site.avatar)} alt={site.name} width="88" height="88" />
-        )
-      }
-      {
-        site.availableForWork && (
-          <p class="badge">
-            <span class="dot" aria-hidden="true" />
-            {t('home.available')}
-          </p>
-        )
-      }
-      <h1>
-        <span class="name">{site.name}</span>
-        <span class="role">{site.role[lang]}</span>
-      </h1>
-      <p class="bio">{site.bio[lang]}</p>
-      <div class="cta">
+    <div class="container hero-inner" class:list={{ 'has-aside': hasAside }}>
+      <div class="hero-main">
         {
-          contactHref && (
-            <a class="btn btn-primary" href={contactHref}>
-              <Icon name="mail" size={18} />
-              {t('home.contact')}
-            </a>
+          site.avatar && (
+            <img class="avatar" src={withBase(site.avatar)} alt={site.name} width="88" height="88" />
+          )
+        }
+        {hero.eyebrow && <p class="pill">{hero.eyebrow[lang]}</p>}
+        {
+          site.availableForWork && (
+            <p class="pill">
+              <span class="dot" aria-hidden="true" />
+              {t('home.available')}
+            </p>
           )
         }
         {
-          site.resumeUrl && (
-            <a class="btn" href={withBase(site.resumeUrl)} target="_blank" rel="noopener">
-              <Icon name="file" size={18} />
-              {t('home.resume')}
-            </a>
+          headline ? (
+            <h1 class="headline">
+              {headline.map((p) => (p.highlight ? <span class="gradient">{p.text}</span> : p.text))}
+            </h1>
+          ) : (
+            <h1>
+              <span class="name">{site.name}</span>
+              <span class="role">{site.role[lang]}</span>
+            </h1>
           )
         }
-        <ul class="socials">
+        <p class="bio">{site.bio[lang]}</p>
+        <div class="cta">
           {
-            site.socials
-              .filter((s) => s.icon !== 'mail')
-              .map((s) => (
-                <li>
-                  <a class="icon-btn" href={s.href} aria-label={s.label} title={s.label} target="_blank" rel="me noopener">
-                    <Icon name={s.icon} />
-                  </a>
-                </li>
-              ))
+            buttons.map((b) => (
+              <a
+                class:list={['btn', { 'btn-primary': b.primary }]}
+                href={b.href}
+                target={isExternal(b.href) ? '_blank' : undefined}
+                rel={isExternal(b.href) ? 'noopener' : undefined}
+              >
+                {b.icon && <Icon name={b.icon} size={18} />}
+                {b.label}
+              </a>
+            ))
           }
-        </ul>
+          <ul class="socials">
+            {
+              site.socials
+                .filter((s) => s.icon !== 'mail')
+                .map((s) => (
+                  <li>
+                    <a class="icon-btn" href={s.href} aria-label={s.label} title={s.label} target="_blank" rel="me noopener">
+                      <Icon name={s.icon} />
+                    </a>
+                  </li>
+                ))
+            }
+          </ul>
+        </div>
       </div>
+      {hasAside && <HeroAside lang={lang} />}
     </div>
   </section>
 
+  {site.about && <AboutSection lang={lang} />}
+
   {
     projects.length > 0 && (
-      <section class="section container">
+      <section class="section container" id="projects">
         <div class="section-head">
           <h2>{t('home.featured')}</h2>
           <a class="link-arrow" href={localizePath('/projects/', lang)}>
             {t('home.allProjects')} <Icon name="arrowRight" size={16} />
           </a>
         </div>
-        <div class="grid">
-          {projects.map((project, i) => (
-            <ProjectCard project={project} lang={lang} eager={i < 2} />
-          ))}
-        </div>
+        <ProjectGrid projects={projects} lang={lang} />
       </section>
     )
   }
 
   {
     posts.length > 0 && (
-      <section class="section container container-prose">
+      <section class="section container container-prose" id="blog">
         <div class="section-head">
           <h2>{t('home.latest')}</h2>
           <a class="link-arrow" href={localizePath('/blog/', lang)}>
@@ -111,13 +145,15 @@ const contactHref = site.email ? `mailto:${site.email}` : site.socials[0]?.href;
       </section>
     )
   }
+
+  {site.contact && <ContactSection lang={lang} />}
 </BaseLayout>
 
 <style>
   .hero {
     position: relative;
     overflow: hidden;
-    padding-block: clamp(4rem, 12vw, 8rem) clamp(3rem, 8vw, 5rem);
+    padding-block: clamp(4rem, 11vw, 7.5rem) clamp(3rem, 8vw, 5rem);
     border-bottom: 1px solid var(--border);
   }
   .glow {
@@ -126,7 +162,7 @@ const contactHref = site.email ? `mailto:${site.email}` : site.socials[0]?.href;
     height: 120%;
     background:
       radial-gradient(40% 50% at 25% 40%, color-mix(in oklab, var(--accent) 22%, transparent), transparent 70%),
-      radial-gradient(35% 45% at 75% 30%, color-mix(in oklab, var(--accent) 12%, #ff6ad5 10%), transparent 70%);
+      radial-gradient(35% 45% at 75% 30%, color-mix(in oklab, var(--accent-2) 18%, transparent), transparent 70%);
     filter: blur(20px);
     pointer-events: none;
   }
@@ -144,6 +180,14 @@ const contactHref = site.email ? `mailto:${site.email}` : site.socials[0]?.href;
   }
   .hero-inner {
     position: relative;
+    display: grid;
+    gap: clamp(2rem, 5vw, 3.5rem);
+    align-items: center;
+  }
+  .hero-inner.has-aside {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr);
+  }
+  .hero-main {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -154,17 +198,20 @@ const contactHref = site.email ? `mailto:${site.email}` : site.socials[0]?.href;
     border: 3px solid var(--bg-elevated);
     box-shadow: var(--shadow);
   }
-  .badge {
+  .pill {
     display: inline-flex;
     align-items: center;
     gap: 0.55rem;
-    padding: 0.3rem 0.8rem 0.3rem 0.65rem;
+    padding: 0.3rem 0.85rem;
     border: 1px solid var(--border);
     border-radius: 999px;
     background: color-mix(in oklab, var(--bg-elevated) 70%, transparent);
     font-size: 0.8125rem;
     font-weight: 500;
     color: var(--fg-muted);
+  }
+  .pill + .pill {
+    margin-top: -0.5rem;
   }
   .dot {
     width: 0.5rem;
@@ -190,17 +237,26 @@ const contactHref = site.email ? `mailto:${site.email}` : site.socials[0]?.href;
     letter-spacing: -0.045em;
     line-height: 1;
   }
-  .role {
-    font-size: 0.5em;
-    letter-spacing: -0.03em;
-    background: linear-gradient(90deg, var(--accent-fg), color-mix(in oklab, var(--accent-fg) 50%, #ff6ad5));
+  h1.headline {
+    display: block;
+    font-size: clamp(2.4rem, 5.4vw, 4.4rem);
+    line-height: 1.02;
+    max-width: 16ch;
+  }
+  .role,
+  .gradient {
+    background: linear-gradient(100deg, var(--accent-fg), var(--accent-2));
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
   }
+  .role {
+    font-size: 0.5em;
+    letter-spacing: -0.03em;
+  }
   .bio {
     max-width: 38rem;
-    font-size: clamp(1.075rem, 2vw, 1.25rem);
+    font-size: clamp(1.05rem, 1.8vw, 1.2rem);
     color: var(--fg-muted);
   }
   .cta {
@@ -217,13 +273,13 @@ const contactHref = site.email ? `mailto:${site.email}` : site.socials[0]?.href;
     padding: 0;
     margin-left: 0.25rem;
   }
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
-    gap: 1.5rem;
-  }
   .posts {
     display: grid;
     gap: 0.25rem;
+  }
+  @media (max-width: 960px) {
+    .hero-inner.has-aside {
+      grid-template-columns: 1fr;
+    }
   }
 </style>

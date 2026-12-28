@@ -3,6 +3,7 @@ import site from '@/site.config';
 import { defaultLocale, type Locale } from '@/i18n/config';
 import { useTranslations, withBase } from '@/i18n/utils';
 import Icon from './Icon.astro';
+import { isBlogActive } from '@/lib/content';
 
 interface Props {
   lang: Locale;
@@ -10,7 +11,7 @@ interface Props {
 const { lang } = Astro.props;
 const t = useTranslations(lang);
 const year = new Date().getFullYear();
-const rss = site.features.rss && site.features.blog ? withBase(lang === defaultLocale ? '/rss.xml' : `/${lang}/rss.xml`) : null;
+const rss = site.features.rss && (await isBlogActive()) ? withBase(lang === defaultLocale ? '/rss.xml' : `/${lang}/rss.xml`) : null;
 ---
 
 <footer class="site-footer">

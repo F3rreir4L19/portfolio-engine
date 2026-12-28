@@ -1,5 +1,6 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { defaultLocale, isLocale, type Locale } from '@/i18n/config';
+import site from '@/site.config';
 
 export type Post = CollectionEntry<'blog'>;
 export type Project = CollectionEntry<'projects'>;
@@ -31,6 +32,19 @@ export async function getPosts(lang?: Locale): Promise<Post[]> {
     (p) => (showDrafts || !p.data.draft) && (!lang || entryLocale(p) === lang),
   );
   return posts.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+}
+
+let blogActive: Promise<boolean> | undefined;
+
+/**
+ * O blog só aparece (menu, home, rotas, RSS) se estiver ligado no
+ * site.config.ts e houver pelo menos um post visível. Assim um blog só
+ * com rascunhos fica oculto no site publicado, mas visível no `npm run dev`.
+ */
+export function isBlogActive(): Promise<boolean> {
+  if (!site.features.blog) return Promise.resolve(false);
+  blogActive ??= getPosts().then((posts) => posts.length > 0);
+  return blogActive;
 }
 
 export async function getProjects(lang?: Locale): Promise<Project[]> {

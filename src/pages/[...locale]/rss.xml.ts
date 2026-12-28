@@ -3,10 +3,10 @@ import type { APIContext } from 'astro';
 import site from '@/site.config';
 import { localeMeta, type Locale } from '@/i18n/config';
 import { localeStaticPaths, localizePath, useTranslations } from '@/i18n/utils';
-import { entrySlug, getPosts } from '@/lib/content';
+import { entrySlug, getPosts, isBlogActive } from '@/lib/content';
 
-export function getStaticPaths() {
-  return site.features.blog && site.features.rss ? localeStaticPaths() : [];
+export async function getStaticPaths() {
+  return site.features.rss && (await isBlogActive()) ? localeStaticPaths() : [];
 }
 
 export async function GET(context: APIContext) {

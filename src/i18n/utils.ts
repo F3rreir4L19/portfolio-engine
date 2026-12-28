@@ -31,6 +31,15 @@ export function localizePath(path: string, lang: Locale): string {
   return withBase(prefixed);
 }
 
+/** Link vindo da configuração: caminhos internos ("/projects/") ganham idioma e base; URLs externas passam direto. */
+export function resolveHref(href: string, lang: Locale): string {
+  return href.startsWith('/') && !href.startsWith('//') ? localizePath(href, lang) : href;
+}
+
+export function isExternal(href: string): boolean {
+  return /^https?:\/\//.test(href);
+}
+
 /** Remove base path e prefixo de idioma de um pathname, devolvendo a rota "neutra". */
 export function stripLocale(pathname: string): string {
   let path = pathname;

@@ -1,12 +1,11 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import site from '@/site.config';
 import type { Locale } from '@/i18n/config';
 import { localeStaticPaths, localizePath, useTranslations } from '@/i18n/utils';
-import { collectTags, getPosts } from '@/lib/content';
+import { collectTags, getPosts, isBlogActive } from '@/lib/content';
 
-export function getStaticPaths() {
-  return site.features.blog ? localeStaticPaths() : [];
+export async function getStaticPaths() {
+  return (await isBlogActive()) ? localeStaticPaths() : [];
 }
 
 const { lang } = Astro.props as { lang: Locale };

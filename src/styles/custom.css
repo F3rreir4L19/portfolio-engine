@@ -1,0 +1,18 @@
+/* ============================================================
+   Ajustes visuais do SEU site.
+   Este arquivo é carregado depois de global.css, então tudo
+   aqui sobrescreve os padrões do template. Ao atualizar o
+   template, este arquivo continua sendo só seu.
+
+   Exemplos:
+
+   :root {
+     --font-sans: 'Inter', system-ui, sans-serif;
+     --radius-lg: 28px;
+   }
+
+   [data-theme='dark'] {
+     --bg: #07111f;
+     --fg-muted: #9fb0c9;
+   }
+   ============================================================ */

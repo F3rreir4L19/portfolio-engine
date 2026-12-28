@@ -3,6 +3,7 @@ import site from '@/site.config';
 import { locales, localeMeta, type Locale } from '@/i18n/config';
 import { localizePath, stripLocale, useTranslations } from '@/i18n/utils';
 import ThemeToggle from './ThemeToggle.astro';
+import { isBlogActive } from '@/lib/content';
 
 interface Props {
   lang: Locale;
@@ -16,23 +17,28 @@ const current = stripLocale(Astro.url.pathname);
 const nav = [
   { href: '/', label: t('nav.home'), match: (p: string) => p === '/' || p === '' },
   site.features.projects && { href: '/projects/', label: t('nav.projects'), match: (p: string) => p.startsWith('/projects') },
-  site.features.blog && { href: '/blog/', label: t('nav.blog'), match: (p: string) => p.startsWith('/blog') },
+  (await isBlogActive()) && { href: '/blog/', label: t('nav.blog'), match: (p: string) => p.startsWith('/blog') },
 ].filter(Boolean) as { href: string; label: string; match: (p: string) => boolean }[];
 
 const otherLocales = locales.filter((l) => l !== lang);
-const initials = site.name
-  .split(/\s+/)
-  .map((w) => w[0])
-  .slice(0, 2)
-  .join('')
-  .toUpperCase();
+const brandName = site.brand?.name ?? site.name;
+const mark =
+  site.brand?.mark ??
+  site.name
+    .split(/\s+/)
+    .map((w) => w[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
 ---
 
 <header class="site-header">
   <div class="container inner">
-    <a href={localizePath('/', lang)} class="brand" aria-label={site.name}>
-      <span class="logo" aria-hidden="true">{initials}</span>
-      <span class="brand-name">{site.name}</span>
+    <a href={localizePath('/', lang)} class="brand" aria-label={brandName}>
+      <span class="logo" aria-hidden="true">{mark}</span>
+      <span class="brand-name">
+        {brandName}{site.brand?.suffix && <span class="suffix">{site.brand.suffix}</span>}
+      </span>
     </a>
 
     <nav aria-label={t('nav.label')}>
@@ -101,11 +107,14 @@ const initials = site.name
     width: 2rem;
     height: 2rem;
     border-radius: 9px;
-    background: linear-gradient(135deg, var(--accent), color-mix(in oklab, var(--accent) 55%, #ff6ad5));
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
     color: white;
     font-size: 0.8rem;
     letter-spacing: 0;
     flex: none;
+  }
+  .suffix {
+    color: var(--accent-fg);
   }
   .brand-name {
     white-space: nowrap;

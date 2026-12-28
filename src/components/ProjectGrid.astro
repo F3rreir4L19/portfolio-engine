@@ -1,0 +1,100 @@
+---
+/**
+ * Grade de projetos. Com `filter`, mostra botões por categoria (campo
+ * `category` dos projetos). Sem JavaScript, todos os projetos continuam
+ * visíveis e os botões ficam ocultos.
+ */
+import type { Locale } from '@/i18n/config';
+import { useTranslations } from '@/i18n/utils';
+import type { Project } from '@/lib/content';
+import ProjectCard from './ProjectCard.astro';
+
+interface Props {
+  projects: Project[];
+  lang: Locale;
+  filter?: boolean;
+}
+const { projects, lang, filter = false } = Astro.props;
+const t = useTranslations(lang);
+const categories = [...new Set(projects.map((p) => p.data.category).filter(Boolean))] as string[];
+const showFilter = filter && categories.length > 1;
+---
+
+<div class="project-grid" data-project-grid>
+  {
+    showFilter && (
+      <div class="filters" role="toolbar" aria-label={t('projects.filter')} hidden>
+        <button type="button" aria-pressed="true" data-filter="">
+          {t('projects.all')}
+        </button>
+        {categories.map((c) => (
+          <button type="button" aria-pressed="false" data-filter={c}>
+            {c}
+          </button>
+        ))}
+      </div>
+    )
+  }
+  <div class="grid">
+    {projects.map((project, i) => <ProjectCard project={project} lang={lang} eager={i < 2} />)}
+  </div>
+</div>
+
+<script>
+  // Script único (o Astro deduplica); não faz nada se a página não tiver filtros.
+  for (const root of document.querySelectorAll<HTMLElement>('[data-project-grid]')) {
+    const bar = root.querySelector<HTMLElement>('.filters');
+    if (!bar) continue;
+    bar.hidden = false;
+    const buttons = [...bar.querySelectorAll<HTMLButtonElement>('button')];
+    const cards = [...root.querySelectorAll<HTMLElement>('[data-category], .grid > article')];
+    bar.addEventListener('click', (event) => {
+      const button = (event.target as HTMLElement).closest('button');
+      if (!button) return;
+      const value = button.dataset.filter ?? '';
+      for (const b of buttons) b.setAttribute('aria-pressed', String(b === button));
+      for (const card of cards) card.hidden = value !== '' && card.dataset.category !== value;
+    });
+  }
+</script>
+
+<style>
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+  }
+  .filters[hidden] {
+    display: none;
+  }
+  .filters button {
+    padding: 0.45rem 0.95rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    color: var(--fg-muted);
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition:
+      color 0.2s var(--ease),
+      border-color 0.2s var(--ease),
+      background-color 0.2s var(--ease);
+  }
+  .filters button:hover {
+    color: var(--fg);
+  }
+  .filters button[aria-pressed='true'] {
+    color: var(--fg);
+    border-color: color-mix(in oklab, var(--accent) 45%, transparent);
+    background: var(--accent-soft);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+    gap: 1.5rem;
+  }
+  .grid > :global([hidden]) {
+    display: none;
+  }
+</style>

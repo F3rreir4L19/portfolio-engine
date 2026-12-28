@@ -37,7 +37,22 @@ npm run dev        # http://localhost:4321
 
 ### 1. Seus dados: `src/site.config.ts`
 
-Nome, cargo, bio, redes sociais, e-mail, currículo, cor de destaque, tema padrão e quais seções ficam ativas (`blog`, `projects`, `search`, `rss`). Textos traduzíveis usam objetos `{ pt, en }`.
+Nome, cargo, bio, redes sociais, e-mail, currículo, cores de destaque, tema padrão e quais seções ficam ativas (`blog`, `projects`, `search`, `rss`). Textos traduzíveis usam objetos `{ pt, en }`.
+
+Seções opcionais da home (somem quando omitidas):
+
+| Chave           | O que mostra                                                                  |
+| --------------- | ----------------------------------------------------------------------------- |
+| `brand`         | Selo, nome e sufixo do cabeçalho (ex.: `⚙ meunome.dev`)                       |
+| `hero.eyebrow`  | Texto pequeno acima do título                                                 |
+| `hero.headline` | Título principal; trechos entre `*asteriscos*` ganham gradiente               |
+| `hero.actions`  | Botões do topo (caminhos internos como `/projects/` ganham idioma e base)     |
+| `hero.stats`    | Números de destaque num painel lateral                                        |
+| `hero.terminal` | Cartão de terminal com comandos e saídas                                      |
+| `about`         | "Sobre mim": perfil, habilidades e o que você gosta de construir             |
+| `contact`       | Chamada de contato no fim da home, com um botão por rede social              |
+
+O blog só aparece no site publicado quando existe pelo menos um post que não é rascunho. Com só rascunhos, menu, rotas e RSS ficam ocultos, mas tudo continua visível no `npm run dev`.
 
 ### 2. Projetos: `src/content/projects/<idioma>/*.md`
 
@@ -50,6 +65,9 @@ stack: ['Astro', 'TypeScript']
 repo: 'https://github.com/voce/projeto'   # opcional
 demo: 'https://projeto.exemplo.com'       # opcional
 cover: ./capa.png                         # opcional; sem capa, é gerado um gradiente
+category: 'Web'                          # opcional; gera os filtros da página de projetos
+status: wip                               # opcional: wip | active | done | archived
+private: false                            # true = mostra "Código privado" em vez do link
 featured: true                            # aparece primeiro e na home
 order: 1                                  # menor = primeiro
 ---
@@ -71,9 +89,9 @@ translationKey: meu-post   # mesmo valor nas versões PT e EN
 
 O nome do arquivo vira a URL. Versões traduzidas são ligadas pelo `translationKey` (ou, se ele for omitido, pelo mesmo nome de arquivo). Também dá para escrever em `.mdx`.
 
-### 4. Visual: `src/styles/global.css`
+### 4. Visual: `src/styles/custom.css`
 
-Todos os tokens de design (cores dos temas, raios, fontes, larguras) ficam no topo do arquivo.
+Carregado depois do `global.css`: sobrescreva ali os tokens de design (cores dos temas, raios, fontes, larguras), cujos valores padrão estão no topo de `src/styles/global.css`. Mantendo seus ajustes em `custom.css`, atualizar o template não gera conflito.
 
 ### 5. Textos da interface: `src/i18n/ui.ts`
 
@@ -86,6 +104,17 @@ Rótulos de menus, botões e mensagens nos dois idiomas.
 
 A URL e o base path vêm do próprio GitHub Pages, então o mesmo código funciona para `usuario.github.io`, `usuario.github.io/repositorio` e domínio próprio.
 
+## Atualizando a partir do template
+
+Se o seu site foi criado a partir deste repositório, dá para trazer melhorias do template depois:
+
+```bash
+git remote add upstream https://github.com/F3rreir4L19/portfolio-engine.git   # uma vez
+git pull upstream main
+```
+
+Seu conteúdo (`src/content/`), sua configuração (`src/site.config.ts`) e seus estilos (`src/styles/custom.css`) são os arquivos que você altera; o resto vem do template.
+
 ## Estrutura
 
 ```text
@@ -95,12 +124,14 @@ src/
 ├── content/
 │   ├── blog/{pt,en}/
 │   └── projects/{pt,en}/
-├── components/           # Header, Footer, cards, busca, SEO, ícones…
+├── components/           # Header, Footer, seções da home, cards, busca, SEO, ícones…
 ├── layouts/BaseLayout.astro
 ├── i18n/                 # idiomas, textos da UI e helpers de rota
 ├── lib/content.ts        # consultas e utilitários de conteúdo
 ├── pages/
 │   ├── [...locale]/      # todas as rotas, geradas para cada idioma
 │   └── 404.astro
-└── styles/global.css
+└── styles/
+    ├── global.css        # padrões do template
+    └── custom.css        # ← seus ajustes visuais
 ```

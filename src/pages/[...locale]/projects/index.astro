@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import ProjectCard from '@/components/ProjectCard.astro';
+import ProjectGrid from '@/components/ProjectGrid.astro';
 import site from '@/site.config';
 import type { Locale } from '@/i18n/config';
 import { localeStaticPaths, useTranslations } from '@/i18n/utils';
@@ -22,17 +22,14 @@ const projects = await getProjects(lang);
       <h1>{t('projects.title')}</h1>
       <p>{t('projects.description')}</p>
     </header>
-    <div class="grid">
-      {projects.map((project, i) => <ProjectCard project={project} lang={lang} eager={i < 2} />)}
+    <div class="list">
+      <ProjectGrid projects={projects} lang={lang} filter />
     </div>
   </div>
 </BaseLayout>
 
 <style>
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
-    gap: 1.5rem;
+  .list {
     padding-bottom: clamp(3rem, 8vw, 5rem);
   }
 </style>

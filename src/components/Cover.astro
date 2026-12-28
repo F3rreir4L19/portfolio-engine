@@ -29,7 +29,7 @@ const initials = title
   .cover {
     --a: var(--accent);
     /* Fallback para navegadores sem "relative color syntax". */
-    --b: color-mix(in oklch, var(--accent), #ff6ad5 45%);
+    --b: color-mix(in oklch, var(--accent), var(--accent-2) 60%);
     position: relative;
     display: grid;
     place-items: center;

@@ -2,6 +2,8 @@
 title: 'Portfolio Engine'
 description: 'Template de portfólio e blog estático para GitHub Pages, com i18n, busca e tema escuro.'
 date: 2026-12-28
+category: 'Web'
+status: active
 stack: ['Astro', 'TypeScript', 'CSS', 'Pagefind']
 repo: 'https://github.com/F3rreir4L19/portfolio-engine'
 featured: true

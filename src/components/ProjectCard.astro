@@ -5,6 +5,7 @@ import { localizePath, useTranslations } from '@/i18n/utils';
 import { entrySlug, type Project } from '@/lib/content';
 import Cover from './Cover.astro';
 import Icon from './Icon.astro';
+import StatusBadge from './StatusBadge.astro';
 
 interface Props {
   project: Project;
@@ -14,12 +15,12 @@ interface Props {
 }
 
 const { project, lang, eager = false } = Astro.props;
-const { title, description, stack, repo, demo, cover, coverAlt } = project.data;
+const { title, description, stack, repo, demo, cover, coverAlt, status, category, private: isPrivate } = project.data;
 const t = useTranslations(lang);
 const href = localizePath(`/projects/${entrySlug(project)}/`, lang);
 ---
 
-<article class="card">
+<article class="card" data-category={category}>
   <a href={href} class="media" tabindex="-1" aria-hidden="true">
     {
       cover ? (
@@ -36,6 +37,14 @@ const href = localizePath(`/projects/${entrySlug(project)}/`, lang);
     }
   </a>
   <div class="body">
+    {
+      (status || category) && (
+        <div class="meta">
+          {status && <StatusBadge status={status} lang={lang} />}
+          {category && <span class="category">{category}</span>}
+        </div>
+      )
+    }
     <h3><a href={href}>{title}</a></h3>
     <p class="muted">{description}</p>
     {
@@ -48,8 +57,13 @@ const href = localizePath(`/projects/${entrySlug(project)}/`, lang);
       )
     }
     {
-      (repo || demo) && (
+      (repo || demo || isPrivate) && (
         <div class="links">
+          {isPrivate && !repo && (
+            <span class="private">
+              <Icon name="lock" size={15} /> {t('status.private')}
+            </span>
+          )}
           {repo && (
             <a href={repo} target="_blank" rel="noopener">
               <Icon name="github" size={16} /> {t('projects.code')}
@@ -109,6 +123,17 @@ const href = localizePath(`/projects/${entrySlug(project)}/`, lang);
     padding: 1.25rem 1.35rem 1.4rem;
     flex: 1;
   }
+  .meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .category {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--fg-faint);
+  }
   h3 {
     font-size: 1.2rem;
   }
@@ -140,6 +165,13 @@ const href = localizePath(`/projects/${entrySlug(project)}/`, lang);
     font-weight: 600;
     color: var(--fg-muted);
     text-decoration: none;
+  }
+  .private {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.875rem;
+    color: var(--fg-faint);
   }
   .links a:hover {
     color: var(--accent-fg);

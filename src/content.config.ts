@@ -35,6 +35,12 @@ const projects = defineCollection({
       description: z.string(),
       date: z.coerce.date(),
       stack: z.array(z.string()).default([]),
+      /** Categoria livre (ex.: "Segurança"); gera os filtros da página de projetos. */
+      category: z.string().optional(),
+      /** Selo de estágio do projeto. */
+      status: z.enum(['wip', 'active', 'done', 'archived']).optional(),
+      /** Código fechado: mostra "Código privado" em vez do link do repositório. */
+      private: z.boolean().default(false),
       repo: z.url().optional(),
       demo: z.url().optional(),
       cover: image().optional(),

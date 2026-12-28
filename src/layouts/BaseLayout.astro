@@ -1,5 +1,6 @@
 ---
 import '@/styles/global.css';
+import '@/styles/custom.css';
 import site from '@/site.config';
 import { locales, localeMeta, type Locale } from '@/i18n/config';
 import { localizePath, stripLocale, useTranslations, withBase } from '@/i18n/utils';
@@ -33,7 +34,7 @@ const fullTitle = title ? `${title} · ${site.name}` : site.title;
 <html
   lang={localeMeta[lang].htmlLang}
   data-theme-default={site.theme.defaultMode}
-  style={`--accent: ${site.theme.accent}`}
+  style={`--accent: ${site.theme.accent}; --accent-2: ${site.theme.accent2 ?? site.theme.accent}`}
 >
   <head>
     <meta charset="utf-8" />

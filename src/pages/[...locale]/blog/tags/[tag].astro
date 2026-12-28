@@ -1,13 +1,12 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import PostItem from '@/components/PostItem.astro';
-import site from '@/site.config';
 import { locales, type Locale } from '@/i18n/config';
 import { localeParam, localizePath, useTranslations } from '@/i18n/utils';
-import { collectTags, getPosts, slugifyTag, type Post, type TagInfo } from '@/lib/content';
+import { collectTags, getPosts, isBlogActive, slugifyTag, type Post, type TagInfo } from '@/lib/content';
 
 export async function getStaticPaths() {
-  if (!site.features.blog) return [];
+  if (!(await isBlogActive())) return [];
   const paths = [];
   for (const lang of locales) {
     const posts = await getPosts(lang);

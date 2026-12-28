@@ -1,0 +1,140 @@
+---
+/** Painel lateral da home: números de destaque e/ou um cartão de terminal. */
+import site from '@/site.config';
+import type { Locale } from '@/i18n/config';
+
+interface Props {
+  lang: Locale;
+}
+const { lang } = Astro.props;
+const stats = site.hero?.stats ?? [];
+const terminal = site.hero?.terminal;
+---
+
+<aside class="aside">
+  {
+    stats.length > 0 && (
+      <dl class="stats">
+        {stats.map((s) => (
+          <div class="stat">
+            <dt>{s.label[lang]}</dt>
+            <dd>{s.value}</dd>
+          </div>
+        ))}
+      </dl>
+    )
+  }
+  {
+    terminal && (
+      <div class="terminal" role="img" aria-label={terminal.lines.map((l) => `${l.command}: ${l.output[lang]}`).join('. ')}>
+        <div class="bar" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+        </div>
+        <div class="screen" aria-hidden="true">
+          {terminal.lines.map((line) => (
+            <>
+              <p>
+                <span class="prompt">{terminal.prompt}</span>:~$ {line.command}
+              </p>
+              <p class="out">{line.output[lang]}</p>
+            </>
+          ))}
+          <p>
+            <span class="prompt">{terminal.prompt}</span>:~$ <span class="cursor" />
+          </p>
+        </div>
+      </div>
+    )
+  }
+</aside>
+
+<style>
+  .aside {
+    display: grid;
+    gap: 1rem;
+    align-content: start;
+    padding: 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: color-mix(in oklab, var(--bg-elevated) 80%, transparent);
+    backdrop-filter: blur(14px);
+    box-shadow: var(--shadow-lg);
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.75rem;
+  }
+  .stat {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 0.2rem;
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg-subtle);
+  }
+  dd {
+    font-size: 1.65rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+  dt {
+    font-size: 0.875rem;
+    color: var(--fg-muted);
+  }
+  .terminal {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: #06101d;
+    color: #bde7f3;
+    overflow: hidden;
+  }
+  .bar {
+    display: flex;
+    gap: 0.4rem;
+    padding: 0.65rem 0.9rem;
+    border-bottom: 1px solid rgb(255 255 255 / 0.07);
+  }
+  .bar span {
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.18);
+  }
+  .screen {
+    padding: 0.9rem 1rem 1rem;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.75;
+    overflow-x: auto;
+  }
+  .prompt {
+    color: #7dffbd;
+  }
+  .out {
+    color: color-mix(in oklab, var(--accent) 75%, white);
+    margin-bottom: 0.15rem;
+  }
+  .cursor {
+    display: inline-block;
+    width: 0.55em;
+    height: 1.05em;
+    vertical-align: text-bottom;
+    background: currentColor;
+    animation: blink 1.1s steps(1) infinite;
+  }
+  @keyframes blink {
+    50% {
+      opacity: 0;
+    }
+  }
+  @media (max-width: 420px) {
+    .stats {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

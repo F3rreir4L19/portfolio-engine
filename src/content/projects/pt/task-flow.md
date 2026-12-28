@@ -2,6 +2,8 @@
 title: 'Task Flow'
 description: 'Quadro kanban offline-first com sincronização em tempo real entre dispositivos.'
 date: 2026-08-14
+category: 'Web'
+status: wip
 stack: ['React', 'IndexedDB', 'WebSockets']
 demo: 'https://example.com'
 featured: true

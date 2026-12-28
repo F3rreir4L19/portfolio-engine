@@ -4,6 +4,7 @@ import { render } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Cover from '@/components/Cover.astro';
 import Icon from '@/components/Icon.astro';
+import StatusBadge from '@/components/StatusBadge.astro';
 import site from '@/site.config';
 import type { Locale } from '@/i18n/config';
 import { formatDate, localeParam, localizePath, useTranslations } from '@/i18n/utils';
@@ -29,7 +30,7 @@ interface Props {
 }
 
 const { project, lang, translations } = Astro.props;
-const { title, description, date, stack, repo, demo, cover, coverAlt } = project.data;
+const { title, description, date, stack, repo, demo, cover, coverAlt, status, category, private: isPrivate } = project.data;
 const t = useTranslations(lang);
 const { Content } = await render(project);
 
@@ -45,7 +46,10 @@ const alternates = Object.fromEntries(
         <Icon name="arrowLeft" size={16} />
         {t('projects.back')}
       </a>
-      <p class="eyebrow">{formatDate(date, lang)}</p>
+      <div class="meta">
+        {status && <StatusBadge status={status} lang={lang} />}
+        <p class="eyebrow">{[category, formatDate(date, lang)].filter(Boolean).join(' · ')}</p>
+      </div>
       <h1>{title}</h1>
       <p>{description}</p>
       {
@@ -58,8 +62,13 @@ const alternates = Object.fromEntries(
         )
       }
       {
-        (repo || demo) && (
+        (repo || demo || isPrivate) && (
           <div class="actions">
+            {isPrivate && !repo && (
+              <span class="private">
+                <Icon name="lock" size={16} /> {t('status.private')}
+              </span>
+            )}
             {demo && (
               <a class="btn btn-primary" href={demo} target="_blank" rel="noopener">
                 <Icon name="external" size={18} /> {t('projects.demo')}
@@ -88,6 +97,20 @@ const alternates = Object.fromEntries(
 <style>
   .back {
     margin-bottom: 1.5rem;
+  }
+  .meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+  }
+  .private {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.9rem;
+    color: var(--fg-faint);
   }
   .stack {
     margin-top: 1.25rem;
