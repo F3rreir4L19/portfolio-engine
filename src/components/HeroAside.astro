@@ -70,6 +70,8 @@ const terminal = site.hero?.terminal;
   .stat {
     display: flex;
     flex-direction: column-reverse;
+    /* Em column-reverse, flex-end é o topo: os números ficam alinhados mesmo com legendas de tamanhos diferentes. */
+    justify-content: flex-end;
     gap: 0.2rem;
     padding: 1rem 1.1rem;
     border: 1px solid var(--border);
@@ -111,6 +113,9 @@ const terminal = site.hero?.terminal;
     font-size: 0.85rem;
     line-height: 1.75;
     overflow-x: auto;
+  }
+  .screen p:not(.out) {
+    white-space: nowrap;
   }
   .prompt {
     color: #7dffbd;

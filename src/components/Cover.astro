@@ -27,9 +27,9 @@ const initials = title
 
 <style>
   .cover {
-    --a: var(--accent);
-    /* Fallback para navegadores sem "relative color syntax". */
-    --b: color-mix(in oklch, var(--accent), var(--accent-2) 60%);
+    /* Fallback sem "relative color syntax": escurece um pouco para as iniciais brancas terem contraste. */
+    --a: color-mix(in oklab, var(--accent) 78%, black);
+    --b: color-mix(in oklab, var(--accent-2) 78%, black);
     position: relative;
     display: grid;
     place-items: center;
@@ -43,7 +43,9 @@ const initials = title
   @supports (color: oklch(from red l c h)) {
     .cover {
       /* Gira o matiz da cor de destaque de forma determinística por projeto. */
-      --b: oklch(from var(--accent) calc(l + 0.08) c calc(h + var(--shift)));
+      /* Limita a luminosidade: cores de destaque claras (ciano, amarelo…) não apagam as iniciais. */
+      --a: oklch(from var(--accent) min(l, 0.6) c h);
+      --b: oklch(from var(--accent) min(calc(l + 0.06), 0.66) c calc(h + var(--shift)));
     }
   }
   .cover::after {
